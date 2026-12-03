@@ -109,11 +109,13 @@ struct SnapshotScanBudget {
         return n;
     }
 };
+/* Shared sequentially by findIb2() and findFault() inside snapshot() under the driver lock. */
+static uint32_t g_snapshot_chunk[1024];
 static void findIb2(const NativeAdrenoVm *vm,const uint32_t *ring_words,size_t ring_count,uint32_t ib2_low,
                     uint64_t focus_ib,uint32_t focus_reached,SnapshotScanBudget &budget)
 {
     uint32_t out[14]={};
-    static uint32_t chunk[1024];
+    uint32_t (&chunk)[1024]=g_snapshot_chunk;
     uint32_t index=0;
     auto scanRange=[&](uint64_t ib1,uint32_t start,uint32_t end,uint32_t ib_index) {
         uint32_t carry[2]={};
@@ -166,7 +168,7 @@ static void findFault(const NativeAdrenoVm *vm,const uint32_t *ring_words,size_t
                       uint64_t focus_ib,uint32_t focus_reached,SnapshotScanBudget &budget)
 {
     uint32_t out[32]={};
-    static uint32_t chunk[1024];
+    uint32_t (&chunk)[1024]=g_snapshot_chunk;
     static uint64_t ib2s[512];static uint32_t ib2_size[512];
     uint32_t ib2_count=0,best=0xffffffffu;
     auto scanRange=[&](uint64_t ib,uint32_t start,uint32_t end,uint32_t level) {
